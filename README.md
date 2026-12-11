@@ -53,10 +53,8 @@ These are conceptual-level predictions from the Breguet model and panel methods,
 ```
 male-uav-design/
 ├── README.md
-├── report/
-│   └── Final_report.pdf
-├── calculations/
-│   └── UAV_design_calculations.xlsx
+├── Final_report.pdf
+├── calculations/              # Excel sizing sheets, XFLR5, OpenVSP and Flow5 project files
 └── figures/
     ├── xflr5_airfoil_comparison/
     ├── openvsp/
@@ -137,7 +135,7 @@ The initial configuration used a pusher propeller. When the complete fuselage, T
 
 ## Report
 
-The full methodology, equations, trade studies and analysis are in [`report/Final_report.pdf`](report/Final_report.pdf).
+The full methodology, equations, trade studies and analysis are in [`Final_report.pdf`](Final_report.pdf).
 
 ## License
 
