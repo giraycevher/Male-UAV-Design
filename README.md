@@ -53,11 +53,12 @@ These are conceptual-level predictions from the Breguet model and panel methods,
 The converged design is turned into a six-degree-of-freedom flight model with
 an autopilot, which flies a complete mission on its own: take-off, climb to
 18,000 ft, a survey route at 70 KCAS, two loiter orbits, descent, a 3° approach
-and landing to a full stop.
+and landing to a full stop. The same aircraft is also written as a JSBSim
+flight model, checked against the Python model, and flown in FlightGear.
 
-![3D mission simulation](flight_dynamics/results/media/male_uav_mission.gif)
+![Mission in FlightGear](flight_dynamics/results/media/male_uav_flightgear.gif)
 
-Full video: [`male_uav_mission.mp4`](flight_dynamics/results/media/male_uav_mission.mp4).
+Full video: [`male_uav_flightgear.mp4`](flight_dynamics/results/media/male_uav_flightgear.mp4).
 Model, derivations with worked examples, and how to run it:
 [`flight_dynamics/`](flight_dynamics/README.md).
 
@@ -70,6 +71,7 @@ Model, derivations with worked examples, and how to run it:
 | Dutch roll | ζ = 0.20, 0.54 with the yaw damper |
 | Spiral mode | unstable, doubles in 15.9 s, held by the autopilot |
 | Complete mission | 104 min, 18.0 kg fuel, touch-down at 0.25 m/s sink rate |
+| Same mission in JSBSim | 104 min, 18.0 kg fuel, touch-down at 0.26 m/s sink rate |
 
 ## Repository structure
 
@@ -84,9 +86,10 @@ male-uav-design/
 │   ├── openvsp/
 │   ├── flow5_results/
 │   └── design_evolution/
-└── flight_dynamics/           # 6-DoF model, autopilot, mission simulation, 3D animation
+└── flight_dynamics/           # 6-DoF model, autopilot, mission, JSBSim / FlightGear
     ├── male_uav/
     ├── scripts/
+    ├── flightgear/
     ├── tests/
     ├── docs/
     └── results/
@@ -119,7 +122,8 @@ The OpenVSP (`Study05_UAV.vsp3`), Flow5 (`flow5_5.fl5`) and XFLR5 (`Study03_Airf
 - **OpenVSP**: 3D geometry and parasite drag
 - **Flow5**: 3D lifting-surface analysis and trim
 - **Excel**: sizing loop, constraint analysis, performance checks
-- **Python** (NumPy, SciPy, MuJoCo): flight dynamics, autopilot and 3D mission simulation
+- **Python** (NumPy, SciPy): flight dynamics, autopilot and mission simulation
+- **JSBSim and FlightGear**: independent flight model check and the 3D mission video
 
 ## Airfoil selection
 

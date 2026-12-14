@@ -10,7 +10,7 @@
     {
       "t": 12.21,
       "event": "INITIAL_CLIMB",
-      "value": 4.27,
+      "value": 4.26,
       "north": 180.6,
       "east": -0.0
     },
@@ -24,7 +24,7 @@
     {
       "t": 39.84,
       "event": "FLAPS_UP",
-      "value": 151.3,
+      "value": 151.31,
       "north": 959.5,
       "east": 0.1
     },
@@ -39,7 +39,7 @@
       "t": 1319.5,
       "event": "CRUISE",
       "value": 5426.45,
-      "north": 6046.9,
+      "north": 6046.8,
       "east": 5041.7
     },
     {
@@ -99,10 +99,10 @@
       "east": 0.0
     },
     {
-      "t": 6247.51,
+      "t": 6247.54,
       "event": "STOPPED",
       "value": 1.25,
-      "north": 662.6,
+      "north": 663.1,
       "east": -0.0
     }
   ],
@@ -123,6 +123,6 @@
   "fuel_used_kg": 18.01,
   "touchdown_sink_rate_ms": 0.25,
   "touchdown_north_m": 361.1,
-  "stop_north_m": 663.5,
+  "stop_north_m": 664.0,
   "centreline_error_at_stop_m": -0.0
 }
