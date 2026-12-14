@@ -1,0 +1,128 @@
+{
+  "events": [
+    {
+      "t": 9.62,
+      "event": "ROTATE",
+      "value": 1.28,
+      "north": 113.9,
+      "east": -0.0
+    },
+    {
+      "t": 12.21,
+      "event": "INITIAL_CLIMB",
+      "value": 4.27,
+      "north": 180.6,
+      "east": -0.0
+    },
+    {
+      "t": 16.05,
+      "event": "GEAR_UP",
+      "value": 16.27,
+      "north": 292.0,
+      "east": 0.0
+    },
+    {
+      "t": 39.84,
+      "event": "FLAPS_UP",
+      "value": 151.3,
+      "north": 959.5,
+      "east": 0.1
+    },
+    {
+      "t": 64.3,
+      "event": "CLIMB",
+      "value": 301.34,
+      "north": 1674.3,
+      "east": -0.0
+    },
+    {
+      "t": 1319.5,
+      "event": "CRUISE",
+      "value": 5426.45,
+      "north": 6046.9,
+      "east": 5041.7
+    },
+    {
+      "t": 2624.76,
+      "event": "LOITER",
+      "value": 5486.19,
+      "north": -6000.9,
+      "east": 25999.8
+    },
+    {
+      "t": 3530.92,
+      "event": "DESCENT",
+      "value": 5486.21,
+      "north": -10946.2,
+      "east": 16266.8
+    },
+    {
+      "t": 3530.92,
+      "event": "GEAR_DOWN",
+      "value": 5486.21,
+      "north": -10946.2,
+      "east": 16266.8
+    },
+    {
+      "t": 5876.3,
+      "event": "APPROACH",
+      "value": 339.98,
+      "north": -9625.4,
+      "east": -4217.6
+    },
+    {
+      "t": 6037.8,
+      "event": "GLIDESLOPE",
+      "value": 329.35,
+      "north": -5225.6,
+      "east": -299.8
+    },
+    {
+      "t": 6214.48,
+      "event": "FLARE",
+      "value": 10.25,
+      "north": 76.1,
+      "east": -0.0
+    },
+    {
+      "t": 6225.47,
+      "event": "TOUCHDOWN",
+      "value": -0.25,
+      "north": 361.1,
+      "east": 0.0
+    },
+    {
+      "t": 6225.47,
+      "event": "ROLLOUT",
+      "value": 1.31,
+      "north": 361.1,
+      "east": 0.0
+    },
+    {
+      "t": 6247.51,
+      "event": "STOPPED",
+      "value": 1.25,
+      "north": 662.6,
+      "east": -0.0
+    }
+  ],
+  "phases": [
+    "TAKEOFF_ROLL",
+    "ROTATE",
+    "INITIAL_CLIMB",
+    "CLIMB",
+    "CRUISE",
+    "LOITER",
+    "DESCENT",
+    "APPROACH",
+    "FLARE",
+    "ROLLOUT",
+    "STOPPED"
+  ],
+  "flight_time_s": 6250.5,
+  "fuel_used_kg": 18.01,
+  "touchdown_sink_rate_ms": 0.25,
+  "touchdown_north_m": 361.1,
+  "stop_north_m": 663.5,
+  "centreline_error_at_stop_m": -0.0
+}
