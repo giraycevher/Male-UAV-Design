@@ -48,21 +48,51 @@ These are conceptual-level predictions from the Breguet model and panel methods,
 2. **The assumed parasite drag was pessimistic.** CD0 = 0.025 was assumed; OpenVSP gave 0.01605 (36% lower). This raised (L/D)max from 22.4 to 31.4 and cut the fuel load from 380.8 kg to 311.8 kg.
 3. **Pusher to tractor revision.** The initial pusher layout fouled the T-tail and the 1.90 m propeller disk once the full geometry was assembled in 3D. The switch to a tractor with a chin-mounted payload also moved the CG forward and made the aircraft statically stable in every loading condition (static margin 23–34% MAC), including the no-payload ferry case.
 
+## Flight dynamics and 3D mission simulation
+
+The converged design is turned into a six-degree-of-freedom flight model with
+an autopilot, which flies a complete mission on its own: take-off, climb to
+18,000 ft, a survey route at 70 KCAS, two loiter orbits, descent, a 3° approach
+and landing to a full stop.
+
+![3D mission simulation](flight_dynamics/results/media/male_uav_mission.gif)
+
+Full video: [`male_uav_mission.mp4`](flight_dynamics/results/media/male_uav_mission.mp4).
+Model, derivations with worked examples, and how to run it:
+[`flight_dynamics/`](flight_dynamics/README.md).
+
+| Result | Value |
+|---|---|
+| Lift-curve slope, vortex-lattice vs Flow5 | 6.07 vs 6.22 rad⁻¹ |
+| Static margin (with fuselage) | 17.9 % MAC |
+| Cruise trim, 18,000 ft, 70 KCAS | α = 0.76°, 39.9 hp, L/D = 29.2, 8.14 kg/h |
+| Short period / phugoid | ζ = 0.59 / T = 25.2 s |
+| Dutch roll | ζ = 0.20, 0.54 with the yaw damper |
+| Spiral mode | unstable, doubles in 15.9 s, held by the autopilot |
+| Complete mission | 104 min, 18.0 kg fuel, touch-down at 0.25 m/s sink rate |
+
 ## Repository structure
 
 ```
 male-uav-design/
 ├── README.md
 ├── Final_report.pdf
+├── LICENSE
 ├── calculations/              # Excel sizing sheets, XFLR5, OpenVSP and Flow5 project files
-└── figures/
-    ├── xflr5_airfoil_comparison/
-    ├── openvsp/
-    ├── flow5_results/
-    └── design_evolution/
+├── figures/
+│   ├── xflr5_airfoil_comparison/
+│   ├── openvsp/
+│   ├── flow5_results/
+│   └── design_evolution/
+└── flight_dynamics/           # 6-DoF model, autopilot, mission simulation, 3D animation
+    ├── male_uav/
+    ├── scripts/
+    ├── tests/
+    ├── docs/
+    └── results/
 ```
 
-The OpenVSP, Flow5 and XFLR5 source model files are not included in this repository; only their outputs are shown in `figures/`.
+The OpenVSP (`Study05_UAV.vsp3`), Flow5 (`flow5_5.fl5`) and XFLR5 (`Study03_Airfoil_Selection.xfl`) project files are in `calculations/`; their outputs are shown in `figures/`.
 
 ## Calculation workbook
 
@@ -89,6 +119,7 @@ The OpenVSP, Flow5 and XFLR5 source model files are not included in this reposit
 - **OpenVSP**: 3D geometry and parasite drag
 - **Flow5**: 3D lifting-surface analysis and trim
 - **Excel**: sizing loop, constraint analysis, performance checks
+- **Python** (NumPy, SciPy, MuJoCo): flight dynamics, autopilot and 3D mission simulation
 
 ## Airfoil selection
 
