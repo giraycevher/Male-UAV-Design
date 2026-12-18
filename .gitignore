@@ -3,7 +3,3 @@ __pycache__/
 .DS_Store
 Thumbs.db
 ~$*.xlsx
-
-# render scratch files
-flight_dynamics/results/media/_*
-flight_dynamics/results/media/fg_preview_*

@@ -190,9 +190,7 @@ class Mission:
             e_y = pos[1]                                   # runway along +north
             e_psi = wrap(psi - P.runway_heading)
             u.steer = float(np.clip(-0.012 * e_y - 1.2 * e_psi, -0.35, 0.35))
-            # positive rudder yaws the nose left (Cn_dr < 0), so the rudder works
-            # with the same sign as the error, the nose wheel with the opposite sign
-            u.dr = float(np.clip((0.06 * e_y + 3.0 * e_psi + 1.5 * r_), -0.4, 0.4))
+            u.dr = float(np.clip((-0.06 * e_y - 3.0 * e_psi - 1.5 * r_), -0.4, 0.4))
             u.da = ap.roll(0.0, phi, p_, qbar, dt)
             if phase == "TAKEOFF_ROLL":
                 u.throttle = 1.0
