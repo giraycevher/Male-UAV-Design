@@ -1,7 +1,10 @@
-# 6. Guidance and the full mission
+# 6. Guidance, the full mission, and the 3D animation
 
 Code: [`male_uav/guidance.py`](../male_uav/guidance.py),
-[`male_uav/mission.py`](../male_uav/mission.py)
+[`male_uav/mission.py`](../male_uav/mission.py),
+[`male_uav/visual_model.py`](../male_uav/visual_model.py),
+[`male_uav/scene3d.py`](../male_uav/scene3d.py),
+[`scripts/render_mission_3d.py`](../scripts/render_mission_3d.py)
 
 ## 6.1 Path following
 
@@ -102,7 +105,7 @@ The mission runs with the steady wind and light turbulence of Section 3.10.
 | Loiter done, descent starts | 58.8 min | |
 | Glide slope captured | 100.6 min | 5.2 km from the threshold |
 | Touch-down | 103.8 min | 361 m past the threshold, sink rate 0.25 m/s |
-| Full stop | 104.1 min | 664 m past the threshold, on the centre line |
+| Full stop | 104.1 min | 663 m past the threshold, on the centre line |
 
 Fuel burnt: 18.0 kg in 104 minutes.
 
@@ -125,8 +128,37 @@ At 18,000 ft the power lapse of Section 3.8 leaves about half of the power, so
 the climb rate falls towards the top of the climb; the 4.1 m/s average lies
 between the two ends.
 
-## 6.4 Seeing the mission in 3D
+## 6.4 3D animation
 
-The same mission is flown again in JSBSim and recorded in FlightGear over real
-scenery. Chapter 7 describes the JSBSim model, the comparison with this model
-and the recording: [07_jsbsim_flightgear.md](07_jsbsim_flightgear.md).
+The renderer replays the logged flight; it does not run the physics again.
+
+**Aircraft model.** [`visual_model.py`](../male_uav/visual_model.py) builds the
+airframe from the same numbers as the flight model: NACA 4415 wing sections
+lofted between the root and tip chords, NACA 0009 tails, a super-elliptic
+fuselage through the OpenVSP stations, the EO/IR ball, the satcom fairing, a
+three-blade propeller and the tricycle gear. Flaps, ailerons, elevators and the
+rudder are separate parts that rotate about their hinge lines with the logged
+deflections, and the gear legs fold up when the gear retracts.
+
+**Scene.** [`scene3d.py`](../male_uav/scene3d.py) builds a MuJoCo scene: a
+1500 m runway with markings and edge lights, hangars, a tower, a ground
+control station, a windsock, trees, 128 km of farmland and a sky with haze.
+
+**Camera and time.** The video runs in real time for the take-off and landing
+and up to 100 times faster in the cruise. The camera follows the aircraft
+from different angles, switches to a fixed camera beside the runway for the
+lift-off and the touch-down, and pulls back to a wide view of the whole route
+during the loiter. The landing camera keys move with the actual touch-down time
+read from `results/mission_events.json`, so they stay correct when the mission
+changes.
+
+The head-up display shows the phase, the mission time and the time-lapse
+factor, altitude, indicated airspeed, vertical speed, heading, bank, pitch,
+engine power, flaps, gear and fuel used; a small map shows the ground track.
+
+Rendering is done off-screen with EGL, so it also runs on a machine without a
+display:
+
+```bash
+MUJOCO_GL=egl python -m scripts.render_mission_3d
+```

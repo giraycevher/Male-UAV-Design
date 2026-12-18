@@ -1,6 +1,8 @@
-"""3D model of the aircraft for FlightGear.
+"""3D visual model of the aircraft and the airfield for MuJoCo rendering.
 
-Geometry is built from the same numbers as the flight model (``aircraft.py``):
+The renderer plays back a logged trajectory (kinematic playback), so every
+part is a *mocap* body whose world pose is set each frame.  Geometry is built
+from the same numbers as the flight model (``aircraft.py``):
 
 * fuselage   - loft of super-elliptic sections through the OpenVSP stations
 * surfaces   - NACA 4415 (wing) and NACA 0009 (tails) lofts, with the flaps,
@@ -8,15 +10,12 @@ Geometry is built from the same numbers as the flight model (``aircraft.py``):
 * propeller  - three blades plus a translucent disc, tractor at the nose
 * gear       - nose and main legs that fold away when the gear is retracted
 
-``scripts/build_flightgear_model.py`` writes it as an AC3D file with the
-FlightGear animations that move the control surfaces, gear and propeller.
-
 Frames
 ------
-Build frame "FLU": origin at the CG, x forward, y left, z up.  A report-frame
-point (x aft, y right, z up, origin at the nose) maps to (x_cg - x, -y, z - z_cg).
-The report frame is also the JSBSim structural frame and the FlightGear model
-frame, so the export maps every point back to it.
+Model frame "FLU": origin at the CG, x forward, y left, z up.  A report-frame
+point (x aft, y right, z up) maps to (x_cg - x, -y, z - z_cg).
+World frame "NWU": x north, y west, z up.  With T = diag(1, -1, -1),
+R_world = T R_ned T  where R_ned is the body(FRD) -> NED rotation.
 """
 from __future__ import annotations
 
@@ -71,27 +70,17 @@ def loft(rings):
             j2 = (j + 1) % k
             F.append((a + j, b + j, b + j2))
             F.append((a + j, b + j2, a + j2))
-    # caps (fan around the ring centroid), each facing away from its neighbour ring
+    # caps (fan around the ring centroid)
     V = list(V)
-    for idx, nb in ((0, 1), (len(rings) - 1, len(rings) - 2)):
+    for idx, flip in ((0, True), (len(rings) - 1, False)):
         c = rings[idx].mean(axis=0)
-        out_dir = c - rings[nb].mean(axis=0)
         ci = len(V)
         V.append(c)
         base = idx * k
-        r = rings[idx]
-        n = np.sum(np.cross(r - c, np.roll(r, -1, axis=0) - c), axis=0)
-        flip = float(n @ out_dir) < 0
         for j in range(k):
             j2 = (j + 1) % k
             F.append((ci, base + j2, base + j) if flip else (ci, base + j, base + j2))
-    F = np.array(F)
-    # make the side faces agree with the caps: outward normals, positive volume
-    Va = np.array(V)
-    vol = np.einsum("ij,ij->i", Va[F[:, 0]], np.cross(Va[F[:, 1]], Va[F[:, 2]])).sum()
-    if vol < 0:
-        F = F[:, ::-1]
-    return np.array(V), F
+    return np.array(V), np.array(F)
 
 
 @dataclass
@@ -263,86 +252,72 @@ class AircraftVisual:
                                    np.zeros((0, 3), int), dark, top, axis, "gear", 1.0,
                                    kind=f"leg:{rw}"))
 
-    # ------------------------------------------------------------ export
-    def to_report(self, v):
-        """Build frame (FLU, CG origin) -> report frame (x aft, y right, z up, nose origin)."""
-        v = np.asarray(v, float)
-        return np.stack([self.cg[0] - v[..., 0], -v[..., 1], v[..., 2] + self.cg[2]], -1)
-
-    def meshes(self):
-        """Every part as a triangle mesh in the report frame.
-
-        Returns a list of dicts: name, verts (n x 3), faces (m x 3), rgba,
-        hinge (two points on the hinge line, or None), signal, gain.
-        """
+    # ---------------------------------------------------------------- MJCF
+    def mjcf_assets(self):
         out = []
         for p in self.parts:
+            if p.kind == "mesh":
+                v = " ".join(f"{a:.4f}" for a in p.verts.ravel())
+                f = " ".join(str(int(a)) for a in p.faces.ravel())
+                out.append(f'<mesh name="m_{p.name}" vertex="{v}" face="{f}" inertia="shell"/>')
+        return "\n".join(out)
+
+    def mjcf_bodies(self):
+        out = []
+        for p in self.parts:
+            rgba = " ".join(f"{c:.3f}" for c in p.rgba)
+            g = f'contype="0" conaffinity="0" rgba="{rgba}" material="paint"'
             k = p.kind.split(":")
             if k[0] == "mesh":
-                parts = [(p.name, p.verts + p.origin, p.faces, p.rgba)]
+                geom = f'<geom type="mesh" mesh="m_{p.name}" {g}/>'
+            elif k[0] == "sphere":
+                geom = f'<geom type="sphere" size="{k[1]}" {g}/>'
+            elif k[0] == "ellipsoid":
+                geom = f'<geom type="ellipsoid" size="{k[1]} {k[2]} {k[3]}" {g}/>'
+            elif k[0] == "cyl":
+                geom = f'<geom type="cylinder" size="{k[1]} {k[2]}" {g}/>'
+            elif k[0] == "box":
+                geom = f'<geom type="box" size="{k[1]} {k[2]} {k[3]}" {g}/>'
+            elif k[0] == "disc":
+                geom = (f'<geom type="cylinder" size="{k[1]} 0.005" euler="0 90 0" '
+                        f'contype="0" conaffinity="0" rgba="{rgba}"/>')
             elif k[0] == "leg":
                 d = p.verts[1]
-                leg_V, leg_F = _tube(p.origin, p.origin + d, 0.045, 12)
-                rw = float(k[1])
-                wheel_c = p.origin + d
-                w_V, w_F = _tube(wheel_c - np.array([0, 0.07, 0]), wheel_c + np.array([0, 0.07, 0]), rw, 20)
-                parts = [(p.name, leg_V, leg_F, p.rgba),
-                         (p.name + "_wheel", w_V, w_F, (0.08, 0.08, 0.08, 1))]
-            else:
-                V, F = _primitive(k)
-                parts = [(p.name, V + p.origin, F, p.rgba)]
-            for name, V, F, rgba in parts:
-                hinge = None
-                if p.hinge is not None:
-                    hinge = self.to_report(np.stack([p.origin, p.origin + p.hinge]))
-                out.append(dict(name=name, verts=self.to_report(V), faces=np.asarray(F, int),
-                                rgba=rgba, hinge=hinge, signal=p.signal, gain=p.gain, part=p.name))
-        return out
+                geom = (f'<geom type="capsule" fromto="0 0 0 {d[0]:.3f} {d[1]:.3f} {d[2]:.3f}" '
+                        f'size="0.045" {g}/>'
+                        f'<geom type="cylinder" size="{k[1]} 0.07" pos="{d[0]:.3f} {d[1]:.3f} {d[2]:.3f}" '
+                        f'euler="90 0 0" contype="0" conaffinity="0" rgba="0.08 0.08 0.08 1"/>')
+            out.append(f'<body name="b_{p.name}" mocap="true">{geom}</body>')
+        return "\n".join(out)
 
+    # ------------------------------------------------------------- poses
+    def poses(self, pos_world, R_world, signals):
+        """World pose (pos, quat wxyz) of every part.
 
-def _ellipsoid(a, b, c, n=16):
-    th = np.linspace(0, math.pi, n // 2 + 1)[1:-1]
-    ph = np.linspace(0, 2 * math.pi, n, endpoint=False)
-    rings = [np.stack([a * math.cos(t) + 0 * ph, b * math.sin(t) * np.cos(ph),
-                       c * math.sin(t) * np.sin(ph)], -1) for t in th]
-    V, F = loft(rings)
-    # loft caps sit at the ring centres; move them to the poles
-    V[-2] = [a, 0, 0]
-    V[-1] = [-a, 0, 0]
-    return V, F
-
-
-def _tube(p0, p1, r, n=16):
-    p0, p1 = np.asarray(p0, float), np.asarray(p1, float)
-    ax = p1 - p0
-    ax = ax / np.linalg.norm(ax)
-    u = np.cross(ax, [0, 0, 1.0] if abs(ax[2]) < 0.9 else [1.0, 0, 0])
-    u /= np.linalg.norm(u)
-    w = np.cross(ax, u)
-    ph = np.linspace(0, 2 * math.pi, n, endpoint=False)
-    ring = r * (np.cos(ph)[:, None] * u + np.sin(ph)[:, None] * w)
-    return loft([p0 + ring, p1 + ring])
-
-
-def _primitive(k):
-    kind = k[0]
-    if kind == "sphere":
-        r = float(k[1])
-        return _ellipsoid(r, r, r)
-    if kind == "ellipsoid":
-        return _ellipsoid(*map(float, k[1:4]))
-    if kind == "cyl":                      # radius, half length, axis z
-        r, hl = float(k[1]), float(k[2])
-        return _tube([0, 0, -hl], [0, 0, hl], r)
-    if kind == "disc":                     # radius, axis x
-        return _tube([-0.004, 0, 0], [0.004, 0, 0], float(k[1]), 40)
-    if kind == "box":
-        hx, hy, hz = map(float, k[1:4])
-        V = np.array([[sx * hx, sy * hy, sz * hz] for sx in (-1, 1) for sy in (-1, 1) for sz in (-1, 1)])
-        F = np.array([[0, 1, 3], [0, 3, 2], [4, 6, 7], [4, 7, 5], [0, 4, 5], [0, 5, 1],
-                      [2, 3, 7], [2, 7, 6], [0, 2, 6], [0, 6, 4], [1, 5, 7], [1, 7, 3]])
-        return V, F
-    raise ValueError(kind)
+        signals: dict with de, da, dr [rad], flap [deg], gear (0 up .. 1 down),
+        prop [rad, blade angle].
+        """
+        res = []
+        for p in self.parts:
+            Rl = np.eye(3)
+            if p.hinge is not None:
+                if p.signal == "gear":
+                    fold = (1.0 - signals["gear"]) * math.radians(95)
+                    Rl = _rot(p.hinge, fold if "nose" in p.name else
+                              (fold if "main_r" in p.name else -fold) * 1.0)
+                    if "nose" in p.name:
+                        Rl = _rot(p.hinge, -fold)       # nose leg folds forward
+                else:
+                    val = signals[p.signal]
+                    if p.signal == "flap":
+                        val = math.radians(val)
+                    Rl = _rot(p.hinge, p.gain * val)
+            Rw = R_world @ Rl
+            pw = pos_world + R_world @ p.origin
+            if p.signal == "gear" and signals["gear"] < 0.03:
+                pw = pw - np.array([0.0, 0.0, 1.0e4])    # stowed: doors closed
+            res.append((pw, mat2quat(Rw)))
+        return res
 
 
 def _rot(axis, ang):
@@ -350,3 +325,31 @@ def _rot(axis, ang):
     a = a / np.linalg.norm(a)
     K = np.array([[0, -a[2], a[1]], [a[2], 0, -a[0]], [-a[1], a[0], 0]])
     return np.eye(3) + math.sin(ang) * K + (1 - math.cos(ang)) * K @ K
+
+
+def mat2quat(R):
+    tr = R[0, 0] + R[1, 1] + R[2, 2]
+    if tr > 0:
+        s = math.sqrt(tr + 1.0) * 2
+        return np.array([0.25 * s, (R[2, 1] - R[1, 2]) / s, (R[0, 2] - R[2, 0]) / s, (R[1, 0] - R[0, 1]) / s])
+    i = int(np.argmax([R[0, 0], R[1, 1], R[2, 2]]))
+    if i == 0:
+        s = math.sqrt(1.0 + R[0, 0] - R[1, 1] - R[2, 2]) * 2
+        return np.array([(R[2, 1] - R[1, 2]) / s, 0.25 * s, (R[0, 1] + R[1, 0]) / s, (R[0, 2] + R[2, 0]) / s])
+    if i == 1:
+        s = math.sqrt(1.0 + R[1, 1] - R[0, 0] - R[2, 2]) * 2
+        return np.array([(R[0, 2] - R[2, 0]) / s, (R[0, 1] + R[1, 0]) / s, 0.25 * s, (R[1, 2] + R[2, 1]) / s])
+    s = math.sqrt(1.0 + R[2, 2] - R[0, 0] - R[1, 1]) * 2
+    return np.array([(R[1, 0] - R[0, 1]) / s, (R[0, 2] + R[2, 0]) / s, (R[1, 2] + R[2, 1]) / s, 0.25 * s])
+
+
+def world_rotation(phi, theta, psi):
+    """Body(FLU) -> world(NWU) rotation from the logged Euler angles."""
+    cph, sph = math.cos(phi), math.sin(phi)
+    cth, sth = math.cos(theta), math.sin(theta)
+    cps, sps = math.cos(psi), math.sin(psi)
+    R_ned = np.array([
+        [cth * cps, sph * sth * cps - cph * sps, cph * sth * cps + sph * sps],
+        [cth * sps, sph * sth * sps + cph * cps, cph * sth * sps - sph * cps],
+        [-sth, sph * cth, cph * cth]])
+    return T @ R_ned @ T

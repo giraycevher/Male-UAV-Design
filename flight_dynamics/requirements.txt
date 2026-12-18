@@ -1,7 +1,7 @@
 numpy>=1.26
 scipy>=1.11
 matplotlib>=3.8
-jsbsim>=1.2
+mujoco>=3.1
 imageio>=2.31
 imageio-ffmpeg>=0.4.9
 pillow>=10.0
