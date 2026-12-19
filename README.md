@@ -97,9 +97,9 @@ The pusher version we started with (the red disk at the tail is the propeller):
 - The negative stall limit in the V-n diagram comes from a 2D polar.
 - Parasite drag does not include antennas, SATCOM fairing, cooling inlets or gear doors. With a 7% allowance CD0 becomes about 0.0172 and endurance drops to about 32.5 h.
 
-## Flight dynamics (my addition after the course)
+## Flight dynamics 
 
-After the course I wanted to see how this aircraft actually flies, so I built a 6-DoF flight model of the final design in Python with a simple autopilot. It flies a full mission by itself: takeoff, climb to 18,000 ft, a survey route, loiter, descent and landing. This part is not in the report, I did it on my own. Details are in [`flight_dynamics/`](flight_dynamics/README.md).
+After the course we wanted to see how this aircraft actually flies, so I built a 6-DoF flight model of the final design in Python with a simple autopilot. It flies a full mission by itself: takeoff, climb to 18,000 ft, a survey route, loiter, descent and landing. This part is not in the report, I did it on my own. Details are in [`flight_dynamics/`](flight_dynamics/README.md).
 
 ![3D mission simulation](flight_dynamics/results/media/male_uav_mission.gif)
 
